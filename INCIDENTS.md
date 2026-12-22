@@ -80,3 +80,20 @@ The dashboard now gets a consistent count from the database, even when a new ser
 **Fix:** Created a new migration, `004_backfill_notes_content.sql`, which copies existing note text using `UPDATE notes SET content = body WHERE content IS NULL`. Existing migrations were left unchanged.
 
 **Verification:** The regression test executes the actual migration file and confirms that old notes are returned with their original text. All 11 tests pass with `npm test`.
+
+
+## Incident 6: Duplicate lead submissions and thank-you emails
+
+**Problem:** Some users received the thank-you email twice, and the same enquiry appeared multiple times in the leads list.
+
+**Root cause:** The frontend sends a `submission_id` with each enquiry, but the database did not enforce its uniqueness. When users double-clicked the Send button or submitted the same request concurrently, multiple requests could create duplicate leads and emails. The backend sent the email before inserting the lead, making the race condition worse.
+
+**Investigation:** Inspected `EnquiryForm.jsx`, the `/api/leads` endpoint, the email outbox implementation, and the database schema. Added a regression test that sends two simultaneous requests with the same `submission_id`. The test initially failed because two leads were created.
+
+**Fix:**
+- Added migration `005_unique_lead_submission_id.sql` with a partial unique index on `submission_id`.
+- Changed the API to insert the lead before sending the thank-you email.
+- Added duplicate-constraint handling to return the existing lead when the same submission ID is received again.
+- Only the request that successfully inserts the lead sends the thank-you email.
+
+**Verification:** The duplicate-submission regression test passes. It verifies that two simultaneous requests create exactly one lead and one outbox email. All 12 tests pass using `npm test`.

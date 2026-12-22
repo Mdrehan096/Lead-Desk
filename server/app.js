@@ -44,18 +44,13 @@ app.post('/api/leads', async (req, res) => {
 
   const leadTeam = TEAMS.includes(team) ? team : 'sales';
 
-  await mailer.send({
-    to: email,
-    subject: 'Thanks for your enquiry',
-    body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
-  });
+  let result;
 
-  const result = db
-    .prepare(`
+  try {
+    result = db.prepare(`
       INSERT INTO leads (name, email, phone, message, team, submission_id)
       VALUES (?, ?, ?, ?, ?, ?)
-    `)
-    .run(
+    `).run(
       name.trim(),
       email.trim(),
       phone ?? null,
@@ -63,6 +58,30 @@ app.post('/api/leads', async (req, res) => {
       leadTeam,
       submission_id ?? null
     );
+  } catch (err) {
+    // If this submission was already processed, return its existing lead.
+    if (submission_id && err.errcode === 2067) {
+      const existing = db.prepare(
+        'SELECT id FROM leads WHERE submission_id = ?'
+      ).get(submission_id);
+
+      if (existing) {
+        return res.status(200).json({
+          id: Number(existing.id),
+          duplicate: true
+        });
+      }
+    }
+
+    throw err;
+  }
+
+  // Only the request that successfully inserted the lead sends the email.
+  await mailer.send({
+    to: email,
+    subject: 'Thanks for your enquiry',
+    body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
+  });
 
   if (clock().toDateString() !== counterDay) {
     counterDay = clock().toDateString();

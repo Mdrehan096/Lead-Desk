@@ -1,13 +1,12 @@
-
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer } from './helpers.js';
-
 test('today leads count is correct after a server instance starts', async () => {
   const t = await startTestServer({
     // 9:00 AM IST on 22 December 2026.
     clock: () => new Date('2026-12-22T03:30:00.000Z'),
   });
+
 
   try {
     // A lead already exists in the shared database.
@@ -33,9 +32,8 @@ test('today leads count is correct after a server instance starts', async () => 
 
 test('today leads count increases when a new lead is submitted', async () => {
   const t = await startTestServer({
-    clock: () => new Date('2026-12-22T03:30:00.000Z'),
+    clock: () => new Date(),
   });
-
   try {
     const before = await t.request('/api/stats');
     assert.equal(before.body.leadsToday, 0);

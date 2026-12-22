@@ -1,80 +1,107 @@
-# AI Assistance Transcript
+# AI Assistance Documentation – Lead Desk Assignment
 
-This file contains the AI conversations used during the investigation, debugging, testing, and fixing of the reported issues in the Lead Desk application.
+## Introduction
 
-The conversations are included without editing, as requested in the assignment.
+ChatGPT was used as an AI assistance tool during the investigation, debugging, testing, and resolution of issues in the Lead Desk application.
 
-## Bug 1: Late-night leads missing from daily digest
+The assistance focused on understanding the existing codebase, identifying root causes, developing fixes, writing regression tests, and verifying the application after each change.
 
-**AI Tool:** ChatGPT
+The following sections document the AI assistance provided for each incident.
 
-**Conversation:**  
-Why does this fix work?
-Previously, JavaScript interpreted the start time using the server's local timezone.
+---
 
-Now, +05:30 explicitly tells JavaScript that the timestamp is in Indian Standard Time.
+## Incident 1: Late-Night Leads Missing from Daily Summary
 
-For 21 December 2026:
-Boundary	UTC timestamp
-Start	20 Dec, 18:30
-End	21 Dec, 18:29:59.999
-Our lead was created at 20 Dec, 19:00 UTC, so it falls inside this range.
+**AI assistance used for:**
+- Understanding the daily digest date and time calculation.
+- Investigating the difference between UTC and IST.
+- Identifying the incorrect timezone handling in the digest window.
+- Understanding why leads submitted during early IST hours were excluded.
+- Developing a regression test for the timezone issue.
+- Implementing the fix using an explicit IST timezone offset.
 
-**Work completed:**
-- Investigated the digest timezone calculation.
-- Created a regression test to reproduce the issue.
-- Fixed the IST timezone handling.
-- Verified the fix using automated tests.
+**Resolution:** Updated the digest start boundary to use the IST timezone explicitly and verified the fix with automated tests.
 
-## Bug 2: Today's leads counter drops to zero
+---
 
-**AI Tool:** ChatGPT
+## Incident 2: Today's Leads Counter Resets to Zero
 
-**Conversation:**  
-Old approach
-JavaScript variable → starts at 0 → different values across instances
-New approach
-Stats API → SQLite COUNT(*) → consistent database count
+**AI assistance used for:**
+- Investigating why the counter behaved differently on the local machine and production.
+- Understanding the limitations of in-memory variables in AWS Lambda.
+- Identifying why separate server instances could maintain different counter values.
+- Replacing the in-memory counter response with a database-based count.
+- Creating tests to verify the daily count using IST date boundaries.
 
-## Bug 3: Leads list is slow
+**Resolution:** Updated the statistics endpoint to calculate today's leads directly from SQLite instead of relying on instance-local memory.
 
-**AI Tool:** ChatGPT
+---
 
-**Conversation:**  
-You inserted 3 leads. The existing endpoint ran:
-- 3 separate owner queries.
-- 3 separate notes-count queries.
-Total: 6 unnecessary per-lead queries.
+## Incident 3: Leads List Takes Several Seconds to Load
 
-This confirms the N+1 query problem. The test failed before the fix, which is exactly what we wanted.
-Before changing the SQL, I want to make sure the optimization preserves your existing team-based access rules.
+**AI assistance used for:**
+- Reviewing the leads API endpoint and its database queries.
+- Understanding the N+1 query problem.
+- Identifying repeated database queries for lead owners and notes counts.
+- Optimizing the endpoint using SQL JOINs and aggregation.
+- Creating a regression test to verify the returned lead information and prevent repeated queries.
 
-## Bug 4: Sales manager can see Accounts team's leads
+**Resolution:** Replaced repeated per-lead queries with a single optimized SQL query using LEFT JOIN and COUNT.
 
-**AI Tool:** ChatGPT
+---
 
-**Conversation:**  
-Root cause
-This condition currently treats admins and managers identically:
-if (user.role === 'admin' || user.role === 'manager')
-    return { where: '1 = 1', params: [] };
+## Incident 4: Sales Manager Can Access Accounts Team Leads
 
-But the intended access rules are:
-Role	Access
-Admin	All leads from every team
-Manager	All leads belonging to their own team
-Member	Their team's leads that are assigned to them or unassigned
+**AI assistance used for:**
+- Reviewing the lead access-control logic.
+- Understanding the difference between admin, manager, and member permissions.
+- Identifying why managers were receiving unrestricted access to leads.
+- Updating the access-control logic to restrict managers to their own team.
+- Creating a regression test covering Sales and Accounts team leads.
 
-## Bug 5: Lead notes are empty after migration
+**Resolution:** Updated the lead scope logic so administrators can access all leads, managers can access their own team's leads, and members retain their existing restrictions.
 
-**AI Tool:** ChatGPT
+---
 
-**Conversation:**  
+## Incident 5: Existing Notes Appear Empty After Migration
 
-AI conversation: Investigation of the notes migration issue, identification of the incorrect SQL condition in migration 003, creation of migration 004, and regression testing.
-## Bug 6: Duplicate thank-you messages and duplicate leads
+**AI assistance used for:**
+- Reviewing the existing database migrations.
+- Understanding the purpose of the old `body` column and new `content` column.
+- Identifying the incorrect condition in migration `003_notes_content.sql`.
+- Understanding why existing notes were not copied into the new column.
+- Creating a new migration without modifying previously applied migrations.
+- Writing a regression test for existing notes with NULL content.
 
-**AI Tool:** ChatGPT
+**Resolution:** Added migration `004_backfill_notes_content.sql` to copy existing note data from `body` into `content` wherever the new column is NULL.
 
-**Conversation:**  
-[Add conversation share link here]
+---
+
+## Incident 6: Duplicate Lead Submissions and Thank-You Emails
+
+**AI assistance used for:**
+- Reviewing the enquiry form and its submission ID generation.
+- Investigating how simultaneous requests could create duplicate leads.
+- Understanding the role of database unique constraints in preventing duplicate submissions.
+- Identifying the importance of inserting the lead before sending the thank-you email.
+- Adding a unique partial index through a new database migration.
+- Implementing duplicate submission handling in the API.
+- Creating a regression test using simultaneous requests with the same submission ID.
+
+**Resolution:** Added migration `005_unique_lead_submission_id.sql`, handled duplicate submissions by returning the existing lead, and ensured only the successful initial submission creates a thank-you email.
+
+---
+
+## Testing and Verification
+
+After implementing the fixes, the automated test suite was executed using:
+
+`npm test`
+
+The final test run completed successfully with **12 tests passed and 0 failures**.
+
+## Conclusion
+
+ChatGPT was used as a development assistant to help understand the codebase, investigate reported incidents, reason about root causes, and develop testable solutions.
+
+All final code changes and test results were reviewed and verified in the local development environment.

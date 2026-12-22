@@ -1,5 +1,8 @@
 # AI Assistance Documentation – Lead Desk Assignment
 
+ChatGPT Conversation Link:
+https://chatgpt.com/c/6b2a6570-3f08-83ee-b344-7d2adcf9f32e
+
 ## Introduction
 
 ChatGPT was used as an AI assistance tool during the investigation, debugging, testing, and resolution of issues in the Lead Desk application.

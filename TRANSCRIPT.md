@@ -71,7 +71,7 @@ Member	Their team's leads that are assigned to them or unassigned
 
 **Conversation:**  
 
-
+AI conversation: Investigation of the notes migration issue, identification of the incorrect SQL condition in migration 003, creation of migration 004, and regression testing.
 ## Bug 6: Duplicate thank-you messages and duplicate leads
 
 **AI Tool:** ChatGPT

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, addUser } from './helpers.js';
+import { readFileSync } from 'node:fs';
 
 test('leads list does not execute separate owner and notes queries for every lead', async () => {
   const t = await startTestServer();
@@ -76,6 +77,44 @@ test('sales manager can only see sales team leads', async () => {
     assert.equal(res.status, 200);
     assert.equal(res.body.length, 1);
     assert.equal(res.body[0].team, 'sales');
+  } finally {
+    await t.close();
+  }
+});
+
+test('existing notes with body content should be returned correctly', async () => {
+  const t = await startTestServer();
+
+  try {
+    addUser(t.db, { id: 1, role: 'admin', team: 'sales' });
+
+    const lead = t.db.prepare(`
+      INSERT INTO leads (name, email, message)
+      VALUES (?, ?, ?)
+    `).run('Test Lead', 'test@mail.example', 'Hello');
+
+    // Simulate an old note whose content was not backfilled.
+    const note = t.db.prepare(`
+      INSERT INTO notes (lead_id, author_id, body, content)
+      VALUES (?, ?, ?, NULL)
+    `).run(Number(lead.lastInsertRowid), 1, 'Important old note');
+
+    // Apply the new backfill migration to the existing note.
+t.db.exec(
+  readFileSync(
+    new URL('../server/migrations/004_backfill_notes_content.sql', import.meta.url),
+    'utf8'
+  )
+);
+
+    const res = await t.request(
+      `/api/leads/${lead.lastInsertRowid}`,
+      { userId: 1 }
+    );
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.notes.length, 1);
+    assert.equal(res.body.notes[0].text, 'Important old note');
   } finally {
     await t.close();
   }

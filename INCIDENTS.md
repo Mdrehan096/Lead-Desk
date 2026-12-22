@@ -68,3 +68,15 @@ The dashboard now gets a consistent count from the database, even when a new ser
 **Fix:** Separated admin and manager role checks. Admins retain access to all leads, while managers are restricted using `leads.team = ?` with their own team as the parameter. Member-level restrictions remain unchanged.
 
 **Verification:** The regression test now confirms that a Sales manager can see Sales leads but cannot see Accounts leads. All 10 tests pass with `npm test`.
+
+## Incident 5: Existing notes appear empty after migration
+
+**Problem:** Notes created before the latest database migration appeared empty in the application.
+
+**Root Cause:** Migration `003_notes_content.sql` added a new `content` column but used the incorrect condition `WHERE content IS NOT NULL` when copying data from the existing `body` column. Since newly added columns contain NULL for existing rows, the old note content was never copied.
+
+**How it was found:** Inspected the database migrations and notes API. The GET endpoint reads from `notes.content`, while older notes stored their text in `notes.body`. Added a regression test that reproduced the missing content.
+
+**Fix:** Created a new migration, `004_backfill_notes_content.sql`, which copies existing note text using `UPDATE notes SET content = body WHERE content IS NULL`. Existing migrations were left unchanged.
+
+**Verification:** The regression test executes the actual migration file and confirms that old notes are returned with their original text. All 11 tests pass with `npm test`.

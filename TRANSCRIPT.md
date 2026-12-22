@@ -54,14 +54,23 @@ Before changing the SQL, I want to make sure the optimization preserves your exi
 **AI Tool:** ChatGPT
 
 **Conversation:**  
-[Add conversation share link here]
+Root cause
+This condition currently treats admins and managers identically:
+if (user.role === 'admin' || user.role === 'manager')
+    return { where: '1 = 1', params: [] };
+
+But the intended access rules are:
+Role	Access
+Admin	All leads from every team
+Manager	All leads belonging to their own team
+Member	Their team's leads that are assigned to them or unassigned
 
 ## Bug 5: Lead notes are empty after migration
 
 **AI Tool:** ChatGPT
 
 **Conversation:**  
-[Add conversation share link here]
+
 
 ## Bug 6: Duplicate thank-you messages and duplicate leads
 

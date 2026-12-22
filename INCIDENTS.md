@@ -55,3 +55,16 @@ The dashboard now gets a consistent count from the database, even when a new ser
 **Fix:** Replaced the per-lead queries with SQL `LEFT JOIN` operations on the `users` and `notes` tables. Used `COUNT(notes.id)` and `GROUP BY leads.id` to retrieve the owner name and notes count in a single database query.
 
 **Verification:** The regression test now confirms that the endpoint returns the correct owner name and notes count without executing separate per-lead queries. All 9 tests pass with `npm test`.
+
+
+## Incident 4: Sales managers can see Accounts team leads
+
+**Problem:** Sales managers could view leads belonging to the Accounts team, even though managers should only access leads from their own team.
+
+**Root Cause:** The `leadScope()` function in `server/lib/access.js` treated admins and managers identically. Both roles received the condition `1 = 1`, which always evaluates to true and allowed access to every lead.
+
+**How it was found:** Inspected the access-control logic and added a regression test in `test/api.test.js`. The test created one Sales lead and one Accounts lead, then requested the leads list as a Sales manager. Before the fix, the API returned both leads instead of only the Sales lead.
+
+**Fix:** Separated admin and manager role checks. Admins retain access to all leads, while managers are restricted using `leads.team = ?` with their own team as the parameter. Member-level restrictions remain unchanged.
+
+**Verification:** The regression test now confirms that a Sales manager can see Sales leads but cannot see Accounts leads. All 10 tests pass with `npm test`.

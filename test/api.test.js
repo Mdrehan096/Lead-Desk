@@ -51,3 +51,32 @@ test('leads list does not execute separate owner and notes queries for every lea
     await t.close();
   }
 });
+
+
+test('sales manager can only see sales team leads', async () => {
+  const t = await startTestServer();
+
+  try {
+    addUser(t.db, { id: 2, role: 'manager', team: 'sales' });
+
+    // Create one Sales lead.
+    t.db.prepare(`
+      INSERT INTO leads (name, email, message, team)
+      VALUES (?, ?, ?, ?)
+    `).run('Sales Lead', 'sales@mail.example', 'Hello', 'sales');
+
+    // Create one Accounts lead.
+    t.db.prepare(`
+      INSERT INTO leads (name, email, message, team)
+      VALUES (?, ?, ?, ?)
+    `).run('Accounts Lead', 'accounts@mail.example', 'Hello', 'accounts');
+
+    const res = await t.request('/api/leads', { userId: 2 });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].team, 'sales');
+  } finally {
+    await t.close();
+  }
+});

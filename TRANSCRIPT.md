@@ -9,7 +9,16 @@ The conversations are included without editing, as requested in the assignment.
 **AI Tool:** ChatGPT
 
 **Conversation:**  
-[Paste your ChatGPT conversation share link here]
+Why does this fix work?
+Previously, JavaScript interpreted the start time using the server's local timezone.
+
+Now, +05:30 explicitly tells JavaScript that the timestamp is in Indian Standard Time.
+
+For 21 December 2026:
+Boundary	UTC timestamp
+Start	20 Dec, 18:30
+End	21 Dec, 18:29:59.999
+Our lead was created at 20 Dec, 19:00 UTC, so it falls inside this range.
 
 **Work completed:**
 - Investigated the digest timezone calculation.

@@ -59,9 +59,24 @@ export function createApp({ db, mailer = createMailer(db), clock = () => new Dat
     res.status(201).json({ id: Number(result.lastInsertRowid) });
   });
 
-  app.get('/api/stats', (req, res) => {
-    res.json({ leadsToday });
-  });
+app.get('/api/stats', (req, res) => {
+  const now = clock();
+
+  const today = new Date(
+    now.getTime() + 5.5 * 60 * 60 * 1000
+  ).toISOString().slice(0, 10);
+
+  const start = new Date(`${today}T00:00:00+05:30`).toISOString();
+  const end = new Date(`${today}T23:59:59.999+05:30`).toISOString();
+
+  const result = db.prepare(`
+    SELECT COUNT(*) AS leadsToday
+    FROM leads
+    WHERE created_at >= ? AND created_at <= ?
+  `).get(start, end);
+
+  res.json({ leadsToday: result.leadsToday });
+});
 
   app.get('/api/leads', requireUser, (req, res) => {
     const scope = leadScope(req.user);

@@ -31,7 +31,10 @@ Our lead was created at 20 Dec, 19:00 UTC, so it falls inside this range.
 **AI Tool:** ChatGPT
 
 **Conversation:**  
-[Add conversation share link here]
+Old approach
+JavaScript variable → starts at 0 → different values across instances
+New approach
+Stats API → SQLite COUNT(*) → consistent database count
 
 ## Bug 3: Leads list is slow
 

@@ -19,3 +19,26 @@ Ran `node --test test/digest.test.js`.
 Ensures all leads submitted during the IST day are included in the correct daily digest, preventing missed enquiries.
 
 **Status: Fixed and verified.**
+
+# Incident 2: Today's leads counter drops to zero
+
+## 1. How I found the issue
+While testing the dashboard statistics, I noticed that the today's leads counter could show zero even when leads already existed in the database. I reproduced this issue using a test in `test/stats.test.js`.
+
+## 2. Root Cause
+The counter was stored in an in-memory variable (`leadsToday`). Since multiple server instances can run independently in AWS Lambda, each instance maintained its own counter. A newly started instance therefore showed zero instead of the actual number of leads.
+
+## 3. Fix
+I removed the in-memory counter and changed the `/api/stats` endpoint to calculate today's lead count directly from SQLite. The query uses IST date boundaries converted to UTC, ensuring that only leads submitted during the current IST day are counted.
+
+## 4. Testing
+Ran `node --test test/stats.test.js`.
+
+- Before fix: The test failed because the counter returned 0 instead of 1.
+- After fix: Both tests passed.
+- Verified existing leads are counted and the count increases after a new lead is submitted.
+
+## 5. Impact
+The dashboard now gets a consistent count from the database, even when a new server instance starts.
+
+**Status: Fixed and verified.**

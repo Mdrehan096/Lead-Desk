@@ -41,7 +41,13 @@ Stats API → SQLite COUNT(*) → consistent database count
 **AI Tool:** ChatGPT
 
 **Conversation:**  
-[Add conversation share link here]
+You inserted 3 leads. The existing endpoint ran:
+- 3 separate owner queries.
+- 3 separate notes-count queries.
+Total: 6 unnecessary per-lead queries.
+
+This confirms the N+1 query problem. The test failed before the fix, which is exactly what we wanted.
+Before changing the SQL, I want to make sure the optimization preserves your existing team-based access rules.
 
 ## Bug 4: Sales manager can see Accounts team's leads
 

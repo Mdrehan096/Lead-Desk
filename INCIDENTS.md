@@ -42,3 +42,16 @@ Ran `node --test test/stats.test.js`.
 The dashboard now gets a consistent count from the database, even when a new server instance starts.
 
 **Status: Fixed and verified.**
+
+
+## Incident 3: Leads list takes several seconds to load
+
+**Problem:** The leads list took several seconds to load, even when the database contained only a few hundred leads.
+
+**Root Cause:** The `/api/leads` endpoint used an N+1 query pattern. It first fetched all leads, then executed two additional SQL queries for every lead: one to retrieve the owner's name and another to count its notes. For 400 leads, this could result in 801 database queries.
+
+**How it was found:** Inspected the `/api/leads` endpoint and identified the database queries inside the `leads.map()` loop. Added a regression test in `test/api.test.js` to count these extra queries. The test initially failed because it detected six additional queries for three leads.
+
+**Fix:** Replaced the per-lead queries with SQL `LEFT JOIN` operations on the `users` and `notes` tables. Used `COUNT(notes.id)` and `GROUP BY leads.id` to retrieve the owner name and notes count in a single database query.
+
+**Verification:** The regression test now confirms that the endpoint returns the correct owner name and notes count without executing separate per-lead queries. All 9 tests pass with `npm test`.
